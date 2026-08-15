@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador de Posts AFORO — Entradas de Eventos</title>
+<style>
+  :root{
+    --bg:#0e0f13; --panel:#171922; --panel2:#1e2230; --line:#2a2f3f;
+    --txt:#e8eaf0; --muted:#9aa0b0; --accent:#e6b34a; --accent-ink:#101216;
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+    background:linear-gradient(180deg,#0b0c10,#12141b);color:var(--txt);min-height:100vh}
+  header{padding:22px 26px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+  header h1{font-size:19px;margin:0;letter-spacing:.3px}
+  header .tag{font-size:12px;color:var(--muted);background:var(--panel);padding:4px 10px;border-radius:999px;border:1px solid var(--line)}
+  .wrap{display:grid;grid-template-columns:380px 1fr;gap:24px;padding:24px;align-items:start}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  .card h2{font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted);margin:0 0 14px}
+  label{display:block;font-size:12px;color:var(--muted);margin:12px 0 5px}
+  input[type=text],select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);
+    color:var(--txt);border-radius:10px;padding:10px 12px;font-size:14px;font-family:inherit}
+  textarea{resize:vertical;min-height:52px}
+  input[type=color]{width:100%;height:40px;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;cursor:pointer}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .drop{border:1.5px dashed var(--line);border-radius:12px;padding:16px;text-align:center;font-size:12px;color:var(--muted);cursor:pointer;transition:.15s;background:var(--panel2)}
+  .drop:hover{border-color:var(--accent);color:var(--txt)}
+  .drop.filled{border-style:solid;border-color:var(--accent)}
+  .drop.drag{border-style:solid;border-color:var(--accent);background:#232a3d;color:var(--txt);transform:scale(1.01)}
+  .drop img{max-width:100%;max-height:120px;border-radius:8px;margin-top:8px;display:block;margin-left:auto;margin-right:auto;pointer-events:none}
+  input[type=range]{width:100%;accent-color:var(--accent);margin:2px 0}
+  .adj{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:10px}
+  .adj.dim{opacity:.45}
+  .adj .ttl{font-size:12px;font-weight:700;color:var(--txt);margin-bottom:6px;display:flex;justify-content:space-between;align-items:center}
+  .adj .rst{font-size:11px;color:var(--muted);cursor:pointer;background:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+  .slab{font-size:11px;color:var(--muted);display:flex;justify-content:space-between;margin:8px 0 2px}
+  /* Paneles colapsables (collapse/expand) */
+  details.adj{padding:0;overflow:hidden}
+  details.adj>summary{list-style:none;cursor:pointer;padding:12px;font-size:12px;font-weight:700;color:var(--txt);display:flex;justify-content:space-between;align-items:center;gap:8px}
+  details.adj>summary::-webkit-details-marker{display:none}
+  details.adj>summary .chev{color:var(--muted);transition:.15s;font-size:10px}
+  details.adj[open]>summary .chev{transform:rotate(90deg)}
+  details.adj .body{padding:0 12px 12px}
+  .sec-title{display:flex;align-items:center;gap:8px}
+  .mini{font-size:11px;color:var(--muted);cursor:pointer;background:none;border:1px solid var(--line);border-radius:6px;padding:2px 8px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--accent);color:var(--accent-ink);
+    border:none;border-radius:10px;padding:12px 16px;font-weight:700;font-size:14px;cursor:pointer;width:100%;margin-top:8px}
+  .btn.ghost{background:transparent;color:var(--txt);border:1px solid var(--line)}
+  .btn:disabled{opacity:.45;cursor:not-allowed}
+  #previewCol{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto}
+  @media(max-width:900px){#previewCol{position:static;max-height:none}}
+  .preview{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:1200px){.preview{grid-template-columns:1fr}}
+  .frame{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;text-align:center}
+  .frame h3{margin:0 0 10px;font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+  .frame canvas{width:100%;max-width:320px;height:auto;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.5)}
+  .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .badge-note{font-size:12px;color:var(--accent);margin-top:4px}
+  .foot{padding:10px 26px 30px;color:var(--muted);font-size:12px;text-align:center}
+  #section{text-transform:uppercase}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+  .chip{font-size:12px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel2);color:var(--muted);cursor:pointer;user-select:none;transition:.12s}
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+  .addrow{display:flex;gap:6px;margin-top:8px}
+  .addrow input{flex:1}
+  .addbtn{width:46px;flex:none;background:var(--accent);color:var(--accent-ink);border:none;border-radius:10px;font-size:20px;font-weight:700;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <h1>🎟️ Generador de Posts AFORO</h1>
+  <span class="tag">Imagen vertical 1080×1920 · Estados / Stories</span>
+</header>
+
+<div class="wrap">
+  <!-- ============ FORM ============ -->
+  <div class="card">
+    <h2>1 · Imágenes</h2>
+    <div class="drop" id="dropBanner">
+      <b>Banner del evento</b> (fondo vertical)<br>Arrastra aquí o haz clic
+      <input type="file" id="fileBanner" accept="image/*" hidden>
+    </div>
+    <!-- Ajuste del banner (colapsable) -->
+    <details class="adj dim" id="adjBanner" open>
+      <summary><span class="sec-title"><span class="chev">▶</span>🖼️ Ajustar banner</span>
+        <button type="button" class="rst" data-rst="banner">Reiniciar</button></summary>
+      <div class="body">
+        <div class="slab"><span>Zoom (↓ reduce para ver todo)</span><span id="bZoomV">100%</span></div>
+        <input type="range" id="bZoom" min="0.3" max="3" step="0.02" value="1">
+        <div class="slab"><span>Posición horizontal ↔</span></div>
+        <input type="range" id="bX" min="-100" max="100" step="1" value="0">
+        <div class="slab"><span>Posición vertical ↕</span></div>
+        <input type="range" id="bY" min="-100" max="100" step="1" value="0">
+        <div class="slab"><span>Fondo de los bordes</span></div>
+        <select id="bgMode">
+          <option value="black">Negro</option>
+          <option value="solid">Color sólido</option>
+          <option value="grad">Degradado (2 colores)</option>
+          <option value="blur">Banner difuminado</option>
+        </select>
+        <div class="row" id="bgColors" style="margin-top:6px;display:none">
+          <div><label style="margin-top:0">Color 1</label><input type="color" id="bg1" value="#000000"></div>
+          <div><label style="margin-top:0">Color 2</label><input type="color" id="bg2" value="#1a1a2e"></div>
+        </div>
+      </div>
+    </details>
+
+    <div class="drop" id="dropMap" style="margin-top:12px">
+      <b>Plano de asientos</b> (con asiento marcado)<br>Arrastra aquí o haz clic
+      <input type="file" id="fileMap" accept="image/*" hidden>
+    </div>
+    <!-- Ajuste del plano (colapsable) -->
+    <details class="adj dim" id="adjMap">
+      <summary><span class="sec-title"><span class="chev">▶</span>🗺️ Ajustar plano</span>
+        <button type="button" class="rst" data-rst="map">Reiniciar</button></summary>
+      <div class="body">
+        <div class="slab"><span>Zoom</span><span id="mZoomV">100%</span></div>
+        <input type="range" id="mZoom" min="1" max="3" step="0.02" value="1">
+        <div class="slab"><span>Posición imagen ↔</span></div>
+        <input type="range" id="mX" min="-100" max="100" step="1" value="0">
+        <div class="slab"><span>Posición imagen ↕</span></div>
+        <input type="range" id="mY" min="-100" max="100" step="1" value="0">
+      </div>
+    </details>
+
+    <h2 style="margin-top:22px">2 · Datos de la entrada</h2>
+    <label>Artista / Evento</label>
+    <input type="text" id="artist" placeholder="MYRIAM HERNÁNDEZ">
+    <div class="row">
+      <div><label>Fecha</label><input type="text" id="date" placeholder="06 NOV"></div>
+      <div><label>Fila</label><input type="text" id="row" placeholder="2"></div>
+    </div>
+    <label>Recinto / Venue</label>
+    <select id="venue"></select>
+    <div class="addrow">
+      <input type="text" id="venueAdd" placeholder="Agregar recinto y pulsa +">
+      <button type="button" class="addbtn" id="venueAddBtn">+</button>
+    </div>
+    <div class="row">
+      <div><label>Sección / Zona (pill)</label><input type="text" id="section" placeholder="PLATINUM"></div>
+      <div><label>Asientos (vacío = solo zona)</label><input type="text" id="seats" placeholder="6, 8 y 10"></div>
+    </div>
+
+    <h2 style="margin-top:22px">3 · Línea grande</h2>
+    <select id="largeType">
+      <option value="EXCELENTE UBICACIÓN">EXCELENTE UBICACIÓN</option>
+      <option value="SUPER PRECIO">SUPER PRECIO</option>
+      <option value="price">S/ Precio…</option>
+    </select>
+    <input type="text" id="priceVal" placeholder="Ej: 350" style="margin-top:8px;display:none">
+
+    <h2 style="margin-top:22px">4 · Entrega y detalle</h2>
+    <label>Tipo de entrega (pill sólido)</label>
+    <select id="delivery">
+      <option value="ENTREGA PRESENCIAL">ENTREGA PRESENCIAL</option>
+      <option value="ENTREGA DIGITAL">ENTREGA DIGITAL</option>
+      <option value="ENTREGA QUENTRO">ENTREGA QUENTRO</option>
+    </select>
+    <label>Línea de detalle (elige varios; se unen con · )</label>
+    <div class="chips" id="detailChips"></div>
+    <div class="addrow">
+      <input type="text" id="detailAdd" placeholder="Escribe un ítem y pulsa +">
+      <button type="button" class="addbtn" id="detailAddBtn">+</button>
+    </div>
+    <div class="hint" id="detailPreview">Sin ítems seleccionados</div>
+
+    <h2 style="margin-top:22px">5 · Estilo</h2>
+
+    <!-- Tipografía y color (colapsable) -->
+    <details class="adj" id="advStyle" open>
+      <summary><span class="sec-title"><span class="chev">▶</span>🔤 Tipografía y color</span></summary>
+      <div class="body">
+        <label style="margin-top:0">Tipografía del post (default en <code>config.js</code>)</label>
+        <select id="fontFamily"></select>
+        <div class="hint">Debe estar instalada en tu PC. Si no aparece, agrégala en <code>config.js</code>.</div>
+        <label>Color de acento (según el banner)</label>
+        <input type="color" id="accent" value="#e6b34a">
+        <label>Línea divisoria (bajo artista · evento · fecha)</label>
+        <div class="row">
+          <label class="mini" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:8px 10px">
+            <input type="checkbox" id="dividerShow" checked style="width:auto"> Mostrar línea
+          </label>
+          <input type="color" id="dividerColor" value="#ffffff">
+        </div>
+        <label>Marco guía (solo referencial, NO se descarga)</label>
+        <div class="row">
+          <label class="mini" style="display:flex;gap:8px;align-items:center;justify-content:flex-start;padding:8px 10px">
+            <input type="checkbox" id="guideShow" checked style="width:auto"> Mostrar marco
+          </label>
+          <input type="color" id="guideColor" value="#ffffff">
+        </div>
+      </div>
+    </details>
+
+    <!-- Tamaños por bloque (colapsable) -->
+    <details class="adj" id="advSizes">
+      <summary><span class="sec-title"><span class="chev">▶</span>🔠 Tamaño por bloque</span>
+        <button type="button" class="mini" id="rstSizes">Reiniciar</button></summary>
+      <div class="body">
+        <div class="slab"><span>Kicker (artista · fecha)</span><span id="szKickerV">100%</span></div>
+        <input type="range" id="szKicker" min="0.6" max="1.6" step="0.05" value="1">
+        <div class="slab"><span>Título (FILA)</span><span id="szTitleV">100%</span></div>
+        <input type="range" id="szTitle" min="0.6" max="1.6" step="0.05" value="1">
+        <div class="slab"><span>Línea grande</span><span id="szLargeV">100%</span></div>
+        <input type="range" id="szLarge" min="0.6" max="1.6" step="0.05" value="1">
+        <div class="slab"><span>Pills (secciones / entrega)</span><span id="szPillV">100%</span></div>
+        <input type="range" id="szPill" min="0.6" max="1.6" step="0.05" value="1">
+        <div class="slab"><span>Línea de detalle</span><span id="szDetailV">100%</span></div>
+        <input type="range" id="szDetail" min="0.6" max="1.6" step="0.05" value="1">
+        <div class="slab"><span>Tarjeta del plano (textos)</span><span id="szCardV">100%</span></div>
+        <input type="range" id="szCard" min="0.6" max="1.6" step="0.05" value="1">
+      </div>
+    </details>
+
+    <!-- Posición (colapsable) -->
+    <details class="adj" id="advPos">
+      <summary><span class="sec-title"><span class="chev">▶</span>📐 Posición</span>
+        <button type="button" class="mini" id="rstPos">Reiniciar</button></summary>
+      <div class="body">
+        <div class="slab"><span>Bloque de texto ↕</span></div>
+        <input type="range" id="panelY" min="-200" max="200" step="2" value="0">
+        <div class="slab"><span>Recuadro del plano ↔</span></div>
+        <input type="range" id="cardX" min="-120" max="60" step="2" value="0">
+        <div class="slab"><span>Recuadro del plano ↕</span></div>
+        <input type="range" id="cardY" min="-200" max="380" step="2" value="0">
+      </div>
+    </details>
+
+    <button class="btn" id="render">↻ Actualizar vista previa</button>
+    <div class="hint">La vista previa se actualiza <b>en vivo</b> mientras escribes o ajustas las imágenes. Se crean dos imágenes idénticas: <b>A</b> con el pill <code>COMISIONABLE</code> y <b>B</b> sin él. Nada más cambia entre ellas.</div>
+  </div>
+
+  <!-- ============ PREVIEW ============ -->
+  <div id="previewCol">
+    <div class="preview">
+      <div class="frame">
+        <h3>Imagen A · con COMISIONABLE</h3>
+        <canvas id="canvasA" width="1080" height="1920"></canvas>
+        <button class="btn ghost" id="dlA" disabled>⬇ Descargar A</button>
+        <div class="badge-note" id="nameA"></div>
+      </div>
+      <div class="frame">
+        <h3>Imagen B · sin COMISIONABLE</h3>
+        <canvas id="canvasB" width="1080" height="1920"></canvas>
+        <button class="btn ghost" id="dlB" disabled>⬇ Descargar B</button>
+        <div class="badge-note" id="nameB"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="foot">Todo se procesa en tu navegador — ninguna imagen se sube a internet. Guarda este archivo y ábrelo cuando quieras.</div>
+
+<script src="config.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let bannerImg = null, mapImg = null;
+
+// ---- Configuración de estilos (config.js) ----
+const CFG = window.AFORO_CONFIG || {};
+const FONTS = CFG.fonts && CFG.fonts.length ? CFG.fonts : ['system-ui'];
+const WT = Object.assign({title:800,large:800,pill:700,kicker:700,detail:400,card:800}, CFG.weights||{});
+let FONT = CFG.defaultFont || FONTS[0] || 'system-ui';
+function qFont(n){ return /\s/.test(n) ? `"${n}"` : n; }   // entrecomilla nombres con espacios
+function ff(w,size){ return `${w} ${size}px ${qFont(FONT)}`; }
+// Poblar el selector de tipografía
+(function initFonts(){
+  const sel=$('fontFamily');
+  FONTS.forEach(f=>{ const o=document.createElement('option'); o.value=f; o.textContent=f;
+    if(f===FONT) o.selected=true; sel.appendChild(o); });
+})();
+// Poblar el dropdown de recintos + permitir agregar
+const VENUES = (CFG.venues && CFG.venues.length) ? CFG.venues.slice() : ["PARQUE DE LA EXPOSICIÓN","COSTA 21"];
+(function initVenues(){
+  const sel=$('venue');
+  VENUES.forEach(v=>{ const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); });
+})();
+function addVenue(){
+  const v=$('venueAdd').value.trim().toUpperCase(); if(!v) return;
+  const sel=$('venue');
+  if(![...sel.options].some(o=>o.value===v)){ const o=document.createElement('option'); o.value=v; o.textContent=v; sel.appendChild(o); }
+  sel.value=v; $('venueAdd').value=''; autoRender();
+}
+$('venueAddBtn').addEventListener('click', addVenue);
+$('venueAdd').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addVenue(); }});
+
+// ---- File uploads (clic + arrastrar/soltar) ----
+function loadFile(f, drop, cb, adjId){
+  if(!f || !f.type || !f.type.startsWith('image/')) return;
+  const img = new Image();
+  img.onload = ()=>{
+    cb(img);
+    drop.classList.add('filled');
+    let prev = drop.querySelector('img'); if(prev) prev.remove();
+    const el = document.createElement('img'); el.src = img.src; drop.appendChild(el);
+    if(adjId) $(adjId).classList.remove('dim');
+    autoRender();
+  };
+  img.src = URL.createObjectURL(f);
+}
+function wireDrop(dropId, fileId, cb, adjId){
+  const drop = $(dropId), file = $(fileId);
+  drop.addEventListener('click', ()=>file.click());
+  file.addEventListener('change', e=>loadFile(e.target.files[0], drop, cb, adjId));
+  ['dragenter','dragover'].forEach(ev=>drop.addEventListener(ev, e=>{
+    e.preventDefault(); e.stopPropagation(); drop.classList.add('drag');
+  }));
+  ['dragleave','dragend'].forEach(ev=>drop.addEventListener(ev, e=>{
+    e.preventDefault(); e.stopPropagation(); drop.classList.remove('drag');
+  }));
+  drop.addEventListener('drop', e=>{
+    e.preventDefault(); e.stopPropagation(); drop.classList.remove('drag');
+    const f = e.dataTransfer.files[0];
+    loadFile(f, drop, cb, adjId);
+  });
+}
+wireDrop('dropBanner','fileBanner', img=>bannerImg=img, 'adjBanner');
+wireDrop('dropMap','fileMap', img=>mapImg=img, 'adjMap');
+// Evitar que el navegador abra la imagen si se suelta fuera de la zona
+['dragover','drop'].forEach(ev=>window.addEventListener(ev, e=>e.preventDefault()));
+
+$('largeType').addEventListener('change', e=>{
+  $('priceVal').style.display = e.target.value==='price' ? 'block':'none';
+});
+
+// Lee la transformación de un set de sliders (zoom + posición)
+function tf(zId,xId,yId){
+  return { zoom:parseFloat($(zId).value), ox:parseFloat($(xId).value)/100, oy:parseFloat($(yId).value)/100 };
+}
+// Botones "Reiniciar" del banner/plano (dentro de <summary>: no colapsar el panel)
+document.querySelectorAll('.rst').forEach(b=>b.addEventListener('click',e=>{
+  e.preventDefault(); e.stopPropagation();
+  const p = b.dataset.rst==='banner' ? ['bZoom','bX','bY'] : ['mZoom','mX','mY'];
+  $(p[0]).value=1; $(p[1]).value=0; $(p[2]).value=0; autoRender();
+}));
+// Reiniciar tamaños / posición
+$('rstSizes') && $('rstSizes').addEventListener('click',e=>{
+  e.preventDefault(); e.stopPropagation();
+  ['szKicker','szTitle','szLarge','szPill','szDetail','szCard'].forEach(id=>$(id).value=1);
+  autoRender();
+});
+$('rstPos') && $('rstPos').addEventListener('click',e=>{
+  e.preventDefault(); e.stopPropagation();
+  ['panelY','cardX','cardY'].forEach(id=>$(id).value=0);
+  autoRender();
+});
+// Inicializar tamaños / posición / marco desde config.js
+(function initCfg(){
+  const sz=CFG.sizes||{}, ps=CFG.position||{}, gd=CFG.guide||{};
+  const setV=(id,v)=>{ if($(id)&&v!=null) $(id).value=v; };
+  setV('szKicker',sz.kicker); setV('szTitle',sz.title); setV('szLarge',sz.large);
+  setV('szPill',sz.pill); setV('szDetail',sz.detail); setV('szCard',sz.card);
+  setV('panelY',ps.panelY); setV('cardX',ps.cardX); setV('cardY',ps.cardY);
+  if($('guideColor')&&gd.color) $('guideColor').value=gd.color;
+  if($('guideShow')&&gd.show!=null) $('guideShow').checked=!!gd.show;
+  const dv=CFG.divider||{};
+  if($('dividerColor')&&dv.color) $('dividerColor').value=dv.color;
+  if($('dividerShow')&&dv.show!=null) $('dividerShow').checked=!!dv.show;
+})();
+
+// ---- Helpers ----
+function roundRect(ctx,x,y,w,h,r){
+  ctx.beginPath();
+  ctx.moveTo(x+r,y);
+  ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r);
+  ctx.arcTo(x,y,x+w,y,r);
+  ctx.closePath();
+}
+// Dibuja el banner. Base (zoom=1) = AJUSTE AL ANCHO: la imagen llena todo el ancho
+// del banner (se ve todo su contenido horizontal). zoom<1 la REDUCE (bordes de fondo
+// arriba/abajo/lados), zoom>1 la acerca. ox/oy la reposicionan.
+function drawScaled(ctx,img,x,y,w,h,t){
+  t = t || {zoom:1,ox:0,oy:0};
+  const s = (w/img.width) * t.zoom;        // baseline = ajuste al ancho * zoom
+  const dw = img.width*s, dh = img.height*s;
+  const dx = x + (w-dw)/2 + t.ox*w/2;
+  const dy = y + (h-dh)/2 + t.oy*h/2;
+  ctx.drawImage(img,dx,dy,dw,dh);
+}
+// Pinta el fondo (bordes) del canvas según el modo elegido
+function paintBg(ctx,W,H){
+  const mode = $('bgMode') ? $('bgMode').value : 'black';
+  if(mode==='solid'){ ctx.fillStyle=$('bg1').value; ctx.fillRect(0,0,W,H); }
+  else if(mode==='grad'){
+    const g=ctx.createLinearGradient(0,0,0,H);
+    g.addColorStop(0,$('bg1').value); g.addColorStop(1,$('bg2').value);
+    ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+  } else if(mode==='blur' && bannerImg){
+    ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H);
+    ctx.save(); ctx.filter='blur(45px)';
+    const s=Math.max(W/bannerImg.width,H/bannerImg.height)*1.25; // cobertura total
+    const dw=bannerImg.width*s, dh=bannerImg.height*s;
+    ctx.drawImage(bannerImg,(W-dw)/2,(H-dh)/2,dw,dh);
+    ctx.filter='none'; ctx.restore();
+  } else { ctx.fillStyle='#000'; ctx.fillRect(0,0,W,H); }
+}
+function drawContain(ctx,img,x,y,w,h,t){
+  t = t || {zoom:1,ox:0,oy:0};
+  const ir=img.width/img.height, r=w/h; let dw,dh;
+  if(ir>r){dw=w;dh=w/ir;} else {dh=h;dw=h*ir;}
+  dw*=t.zoom; dh*=t.zoom;
+  const dx=x+(w-dw)/2 + t.ox*w/2;
+  const dy=y+(h-dh)/2 + t.oy*h/2;
+  ctx.save();
+  roundRect(ctx,x,y,w,h,10); ctx.clip();
+  ctx.drawImage(img,dx,dy,dw,dh);
+  ctx.restore();
+}
+// pill; returns width used
+function pill(ctx,x,y,text,{filled,accent,h=64,font=null,pad=28}){
+  ctx.font=font || ff(WT.pill,34);
+  const w = ctx.measureText(text).width + pad*2;
+  roundRect(ctx,x,y,w,h,h/2);
+  if(filled){ctx.fillStyle=accent;ctx.fill();ctx.fillStyle=idealInk(accent);}
+  else{ctx.lineWidth=2.5;ctx.strokeStyle=accent;ctx.stroke();ctx.fillStyle=accent;}
+  ctx.textBaseline='middle';ctx.textAlign='left';
+  ctx.fillText(text,x+pad,y+h/2+1);
+  return w;
+}
+function idealInk(hex){
+  const c=hex.replace('#','');
+  const r=parseInt(c.substr(0,2),16),g=parseInt(c.substr(2,2),16),b=parseInt(c.substr(4,2),16);
+  return (0.299*r+0.587*g+0.114*b)>150 ? '#101216':'#ffffff';
+}
+function hexA(hex,a){
+  const c=hex.replace('#','');
+  const r=parseInt(c.substr(0,2),16),g=parseInt(c.substr(2,2),16),b=parseInt(c.substr(4,2),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// Lectores de tamaño (multiplicador) y posición (px)
+function szf(id){ const v=$(id)?parseFloat($(id).value):1; return isFinite(v)?v:1; }
+function numf(id){ const v=$(id)?parseFloat($(id).value):0; return isFinite(v)?v:0; }
+
+// ---- Main render ----
+// forExport=true  -> imagen final limpia (SIN marco guía)
+function render(canvas, withComision, forExport){
+  const ctx = canvas.getContext('2d');
+  const W=1080,H=1920;
+  const accent = $('accent').value;
+  ctx.clearRect(0,0,W,H);
+
+  // Background
+  paintBg(ctx,W,H);
+  if(bannerImg) drawScaled(ctx,bannerImg,0,0,W,H, tf('bZoom','bX','bY'));
+  else { ctx.fillStyle='#5a6072';ctx.font=ff(600,40);ctx.textAlign='center';
+    ctx.fillText('Sube un banner',W/2,H/2); ctx.textAlign='left'; }
+
+  // Multiplicadores de tamaño por bloque + posición
+  const SZ={kicker:szf('szKicker'),title:szf('szTitle'),large:szf('szLarge'),
+            pill:szf('szPill'),detail:szf('szDetail'),card:szf('szCard')};
+  const panelYoff=numf('panelY'), cardOX=numf('cardX'), cardOY=numf('cardY');
+
+  // Bottom gradient for readability
+  const panelTop = 1120;
+  const g = ctx.createLinearGradient(0,panelTop-120,0,H);
+  g.addColorStop(0,'rgba(8,9,13,0)');
+  g.addColorStop(.35,'rgba(8,9,13,.82)');
+  g.addColorStop(1,'rgba(8,9,13,.97)');
+  ctx.fillStyle=g; ctx.fillRect(0,panelTop-120,W,H-(panelTop-120));
+
+  // Layout columns
+  const M=56;                     // margin
+  const cardW=300, cardH=390;     // seating card
+  const baseCardX=W-M-cardW;
+  const cardX=baseCardX + cardOX; // el recuadro se puede mover (cardOX/cardOY)
+  const textW=baseCardX-M-30;     // ancho de la columna de texto (base, no se mueve)
+  const rightLimit = M + textW;
+  let y=panelTop+40+panelYoff;
+
+  // Kicker (no accent bar) — se ajusta al ancho de su columna
+  const artist=($('artist').value||'ARTISTA').toUpperCase();
+  const date=($('date').value||'FECHA').toUpperCase();
+  const venue=($('venue').value||'RECINTO').toUpperCase();
+  const kick=`${artist} · ${date} · ${venue}`;
+  const kPx=fitFont(ctx,kick,textW,30*SZ.kicker,WT.kicker,15);
+  ctx.font=ff(WT.kicker,kPx); ctx.textAlign='left'; ctx.textBaseline='alphabetic';
+  // Línea divisoria SOBRE el nombre del artista (por encima del kicker)
+  if($('dividerShow') && $('dividerShow').checked){
+    const th=Math.max(1,(CFG.divider&&CFG.divider.thickness)||3);
+    const dy=y-kPx-Math.round(14*SZ.kicker);
+    ctx.save();
+    ctx.strokeStyle=$('dividerColor').value; ctx.lineWidth=th; ctx.lineCap='round';
+    ctx.beginPath(); ctx.moveTo(M,dy); ctx.lineTo(M+textW,dy); ctx.stroke();
+    ctx.restore();
+  }
+  ctx.fillStyle=accent; ctx.fillText(kick, M, y);
+  y+=Math.round(64*SZ.kicker);
+
+  // Title line: FILA X  [SECTION]  [SEATS] — todo dentro de la columna izquierda
+  const rowVal=$('row').value.trim();
+  const titleTxt = rowVal ? `FILA ${rowVal}` : 'ENTRADA';
+  const tPx = fitFont(ctx,titleTxt,textW*0.5,76*SZ.title,WT.title,40);
+  ctx.fillStyle='#fff'; ctx.font=ff(WT.title,tPx);
+  ctx.fillText(titleTxt, M, y);
+  const titleW = ctx.measureText(titleTxt).width;
+  const section=$('section').value.trim();
+  const seats=$('seats').value.trim();
+  const pillH=Math.round(54*SZ.pill), pillBase=Math.round(30*SZ.pill);
+  // helper: reduce la fuente para que el pill quepa en el ancho disponible
+  function pillFont(text,avail,base){ let p=base; ctx.font=ff(WT.pill,p);
+    while(ctx.measureText(text).width+52>avail && p>14){ p-=2; ctx.font=ff(WT.pill,p); } return p; }
+  // Lista de pills; si no caben en la línea del título, bajan a la siguiente
+  const pills=[];
+  if(section) pills.push({text:section.toUpperCase(), filled:true});
+  if(seats){
+    const seatWord = (seats.match(/\d+/g)||[]).length===1 ? 'ASIENTO' : 'ASIENTOS';
+    pills.push({text:`${seatWord} ${seats}`, filled:false});
+  }
+  else if(!section) pills.push({text:'ZONA GENERAL', filled:true});
+  const gap=12;
+  let lineY = y - Math.round(pillH*0.85);        // 1ra fila, alineada con el título
+  let cursorX = M + titleW + 22;
+  let lastBottom = lineY + pillH;
+  pills.forEach(p=>{
+    const f = pillFont(p.text, textW, pillBase);  // ajustada al ancho de la columna
+    ctx.font=ff(WT.pill,f);
+    const w = ctx.measureText(p.text).width + 48; // pad 24*2
+    if(cursorX + w > rightLimit && cursorX > M + 1){ // no cabe -> nueva línea abajo
+      cursorX = M; lineY = lastBottom + gap;
+    }
+    pill(ctx,cursorX,lineY,p.text,{filled:p.filled,accent,h:pillH,font:ff(WT.pill,f),pad:24});
+    cursorX += w + gap;
+    lastBottom = Math.max(lastBottom, lineY + pillH);
+  });
+  // avanzar debajo de la última fila de pills (mismo margen haya o no wrap)
+  y = Math.max(y + Math.round(54*SZ.title), lastBottom + Math.round(46*SZ.title));
+
+  // Large line
+  let large=$('largeType').value;
+  if(large==='price') large='S/ '+($('priceVal').value||'---');
+  const lPx = fitFont(ctx,large,textW,90*SZ.large,WT.large,40);
+  ctx.fillStyle='#fff'; ctx.font=ff(WT.large,lPx);
+  ctx.fillText(large, M, y);
+  y+=Math.round(70*SZ.large);
+
+  // Info badges
+  const delivery=$('delivery').value;
+  const bH=Math.round(58*SZ.pill), bF=Math.round(30*SZ.pill);
+  let bx=M; const by=y-Math.round(bH*0.8);
+  bx += pill(ctx,bx,by,delivery,{filled:true,accent,h:bH,font:ff(WT.pill,bF)})+14;
+  if(withComision){
+    pill(ctx,bx,by,'COMISIONABLE',{filled:false,accent,h:bH,font:ff(WT.pill,bF)});
+  }
+  y+=Math.round(54*SZ.pill);
+
+  // Detail line
+  const detail=getDetail().trim();
+  if(detail){
+    const dF=Math.round(28*SZ.detail);
+    ctx.fillStyle='rgba(232,234,240,.9)'; ctx.font=ff(WT.detail,dF); ctx.textAlign='left';
+    wrapText(ctx,detail,M,y,textW,Math.round(34*SZ.detail));
+  }
+
+  // ===== Seating card (right, outlined) =====
+  const cardY=panelTop+20+cardOY;
+  const bottomReserve=Math.round(78*SZ.card);   // espacio para los textos inferiores
+  ctx.save();
+  roundRect(ctx,cardX,cardY,cardW,cardH,20);
+  ctx.fillStyle='rgba(12,14,20,.6)'; ctx.fill();
+  ctx.lineWidth=3; ctx.strokeStyle=accent; ctx.stroke();
+  ctx.restore();
+
+  // ESCENARIO (arriba)
+  ctx.fillStyle=hexA(accent,.95); ctx.font=ff(WT.pill,Math.round(20*SZ.card)); ctx.textAlign='center';
+  ctx.fillText('ESCENARIO', cardX+cardW/2, cardY+32);
+
+  // Espacio reservado para el plano (2da imagen)
+  const mpad=22, mTop=cardY+46, mW=cardW-mpad*2, mX0=cardX+mpad;
+  const mH=cardH-46-bottomReserve;
+  ctx.save();
+  roundRect(ctx,mX0,mTop,mW,mH,12);
+  ctx.fillStyle='rgba(0,0,0,.28)'; ctx.fill();
+  ctx.restore();
+  if(mapImg) drawContain(ctx,mapImg,mX0,mTop,mW,mH, tf('mZoom','mX','mY'));
+  else { ctx.fillStyle='#5a6072'; ctx.font=ff(WT.detail,20); ctx.textAlign='center';
+    ctx.fillText('Plano', cardX+cardW/2, mTop+mH/2); }
+
+  // Franja inferior legible (para que el texto SIEMPRE se vea sobre el plano)
+  ctx.save();
+  roundRect(ctx,cardX,cardY,cardW,cardH,20); ctx.clip();
+  const bg=ctx.createLinearGradient(0,cardY+cardH-bottomReserve-10,0,cardY+cardH);
+  bg.addColorStop(0,'rgba(10,12,18,0)');
+  bg.addColorStop(.45,'rgba(10,12,18,.92)');
+  bg.addColorStop(1,'rgba(10,12,18,.98)');
+  ctx.fillStyle=bg; ctx.fillRect(cardX,cardY+cardH-bottomReserve-10,cardW,bottomReserve+10);
+  ctx.restore();
+
+  // PLANO REFERENCIAL + etiqueta (dentro del espacio reservado)
+  ctx.textAlign='center';
+  ctx.fillStyle='rgba(180,186,200,.95)'; ctx.font=ff(WT.detail,Math.round(16*SZ.card));
+  ctx.fillText('PLANO REFERENCIAL', cardX+cardW/2, cardY+cardH-42);
+  const label = seats ? 'TUS ASIENTOS' : 'TU ZONA';
+  ctx.fillStyle=accent; ctx.font=ff(WT.card,Math.round(28*SZ.card));
+  ctx.fillText(label, cardX+cardW/2, cardY+cardH-14);
+  ctx.textAlign='left';
+
+  // ===== Marco guía (SOLO referencial — nunca se descarga) =====
+  if(!forExport && $('guideShow') && $('guideShow').checked){
+    const gc=$('guideColor').value;
+    ctx.save();
+    ctx.strokeStyle=gc; ctx.globalAlpha=.95;
+    ctx.setLineDash([20,12]); ctx.lineWidth=4;
+    ctx.strokeRect(4,4,W-8,H-8);                     // límite de la imagen
+    ctx.globalAlpha=.5; ctx.setLineDash([8,10]); ctx.lineWidth=2;
+    ctx.strokeRect(M/2,M/2,W-M,H-M);                 // margen seguro
+    ctx.restore();
+  }
+}
+
+function fitFont(ctx,text,maxW,startPx,weight,minPx){
+  let px=startPx;
+  do{ ctx.font=ff(weight,px);
+    if(ctx.measureText(text).width<=maxW) break;
+    px-=2;
+  }while(px>minPx);
+  return px;
+}
+function wrapText(ctx,text,x,y,maxW,lh){
+  const words=text.split(' '); let line='';
+  for(const w of words){
+    const test=line?line+' '+w:w;
+    if(ctx.measureText(test).width>maxW && line){ ctx.fillText(line,x,y); line=w; y+=lh; }
+    else line=test;
+  }
+  ctx.fillText(line,x,y);
+}
+
+function slug(s){return (s||'evento').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+
+function autoRender(){
+  FONT = $('fontFamily').value || FONT;   // fuente activa (config.js)
+  render($('canvasA'), true);
+  render($('canvasB'), false);
+  const base = slug($('artist').value);
+  $('nameA').textContent = base+'-comisionable.jpg';
+  $('nameB').textContent = base+'-sincomision.jpg';
+  $('bZoomV').textContent = Math.round(parseFloat($('bZoom').value)*100)+'%';
+  $('mZoomV').textContent = Math.round(parseFloat($('mZoom').value)*100)+'%';
+  // etiquetas de % de los tamaños por bloque
+  [['szKicker','szKickerV'],['szTitle','szTitleV'],['szLarge','szLargeV'],
+   ['szPill','szPillV'],['szDetail','szDetailV'],['szCard','szCardV']].forEach(([s,l])=>{
+    if($(s)&&$(l)) $(l).textContent = Math.round(parseFloat($(s).value)*100)+'%';
+  });
+  const ready = !!bannerImg;
+  $('dlA').disabled=!ready; $('dlB').disabled=!ready;
+}
+
+// Actualización en vivo: cualquier campo re-dibuja las 2 imágenes
+document.querySelectorAll('input, select, textarea').forEach(el=>{
+  if(el.type==='file') return;
+  el.addEventListener('input', autoRender);
+  el.addEventListener('change', autoRender);
+});
+
+// ---- Fondo de bordes: mostrar/ocultar selector de colores ----
+function updateBgUI(){
+  const m=$('bgMode').value;
+  $('bgColors').style.display = (m==='solid'||m==='grad') ? 'grid' : 'none';
+}
+$('bgMode').addEventListener('change', updateBgUI);
+updateBgUI();
+
+// ---- Línea de detalle: chips multi-selección editable ----
+let detailOptions = (CFG.detailPresets && CFG.detailPresets.length)
+  ? CFG.detailPresets.slice()
+  : ["Entrada física numerada","Pago contraentrega","Entrega inmediata"];
+let detailSelected = [];
+function getDetail(){ return detailSelected.join(' · '); }
+function renderChips(){
+  const c=$('detailChips'); c.innerHTML='';
+  detailOptions.forEach(opt=>{
+    const i=detailSelected.indexOf(opt);
+    const b=document.createElement('button');
+    b.type='button'; b.className='chip'+(i>=0?' on':'');
+    b.textContent=(i>=0?(i+1)+'· ':'')+opt;
+    b.addEventListener('click',()=>{
+      const j=detailSelected.indexOf(opt);
+      if(j>=0) detailSelected.splice(j,1); else detailSelected.push(opt);
+      renderChips(); autoRender();
+    });
+    c.appendChild(b);
+  });
+  $('detailPreview').textContent = detailSelected.length ? '→ '+getDetail() : 'Sin ítems seleccionados';
+}
+function addDetail(){
+  const v=$('detailAdd').value.trim(); if(!v) return;
+  if(!detailOptions.includes(v)) detailOptions.push(v);
+  if(!detailSelected.includes(v)) detailSelected.push(v);
+  $('detailAdd').value=''; renderChips(); autoRender();
+}
+$('detailAddBtn').addEventListener('click', addDetail);
+$('detailAdd').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); addDetail(); }});
+renderChips();
+
+$('render').addEventListener('click', autoRender);
+autoRender(); // dibujo inicial (placeholders)
+
+// Descarga: re-renderiza en un canvas temporal SIN marco guía (imagen final limpia)
+function download(withComision,name){
+  const tmp=document.createElement('canvas'); tmp.width=1080; tmp.height=1920;
+  render(tmp, withComision, true);           // forExport=true -> sin marco
+  const a=document.createElement('a');
+  a.download=name; a.href=tmp.toDataURL('image/jpeg',0.95); a.click();
+}
+$('dlA').addEventListener('click',()=>download(true,$('nameA').textContent));
+$('dlB').addEventListener('click',()=>download(false,$('nameB').textContent));
+</script>
+</body>
+</html>
